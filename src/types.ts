@@ -41,6 +41,9 @@ export interface EBTCardConfig {
   board?: BoardOptions;
   map?: MapOptions;
   ladder?: LadderOptions;
+  // Show an "N min" countdown only for buses this close (board + sign);
+  // later buses show their clock time. Default 60.
+  countdown_minutes?: number;
 }
 
 /** One upcoming departure (live overlaid on timetable), from the sensor. */

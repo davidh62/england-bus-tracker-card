@@ -68,7 +68,11 @@ That's it — no YAML required. (A code editor is available if you want it.)
 
 ### Options at a glance
 
-- **Card** — title (or hide it), which stops and routes to show.
+- **Card** — title (or hide it), which stops and routes to show, and the
+  **countdown window** (`countdown_minutes`, default 60): buses due within it
+  show "N min" / "Due"; later ones show their time, and when the next bus is
+  on another day the board says **No more today** with its day and time
+  ("tomorrow 07:53").
 - **Board** — colourway (classic dot-matrix / light / follow-theme) and
   optional text, headline and background colour overrides.
 - **Map** — height, zoom (up to 20), tile theme, **badge size** and a separate

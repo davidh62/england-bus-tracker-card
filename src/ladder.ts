@@ -4,7 +4,8 @@
  *  the user is waiting to board, not riding, so the view runs UP TO
  *  their stop, not onward to the terminus.
  *
- *    Line 1  — headline: next bus to <destination> at HH:MM (N min)
+ *    Line 1  — headline: next bus to <destination> at HH:MM (N min
+ *              only when imminent; "No more today" + day when not today)
  *    Line 2  — ladder: the approaching bus crawling toward YOUR stop
  *    Line 3  — followed by: the next one in the same direction
  *
@@ -28,6 +29,14 @@ import type {
   LadderOptions,
   VehicleInfo,
 } from "./types";
+import {
+  DEFAULT_COUNTDOWN_MINUTES,
+  NO_MORE_TODAY,
+  clockWithDay,
+  countdown,
+  dayOffset,
+  isLaterDay,
+} from "./when";
 
 const VIEW_W = 640;
 const VIEW_H = 150;
@@ -237,7 +246,8 @@ export function renderLadder(
   stops: string[],
   opts: LadderOptions,
   chosenDest: string | null,
-  onCycleDest: (dest: string) => void
+  onCycleDest: (dest: string) => void,
+  countdownMinutes: number = DEFAULT_COUNTDOWN_MINUTES
 ): TemplateResult {
   // Which route this sign is for
   const withDeps = d.nextBus.filter(
@@ -322,15 +332,22 @@ export function renderLadder(
       strip = renderStrip(appr, veh.journey?.progress ?? 0, veh.picture);
   }
 
-  const headSub = html`${head.live
-    ? html`<span class="sign-dot">●</span>`
-    : nothing}${head.minutesUntil <= 0
-    ? "Due"
-    : `${head.minutesUntil} min`}${head.live && head.delayMinutes > 0
-    ? html` · <span class="sign-late">${head.delayMinutes} min late</span>`
-    : head.live
-      ? " · on time"
-      : ""}`;
+  // Countdown only for an imminent bus today; "No more today" when the
+  // next one is on a later day (its day + time show alongside)
+  const headWhen = new Date(head.when);
+  const headCountdown = countdown(head.minutesUntil, headWhen, countdownMinutes);
+  const headSub = isLaterDay(headWhen)
+    ? html`${NO_MORE_TODAY}`
+    : html`${head.live ? html`<span class="sign-dot">●</span>` : nothing}${[
+        headCountdown,
+        head.live && head.delayMinutes > 0 ? "late" : head.live ? "on time" : null,
+      ]
+        .filter((p) => p !== null)
+        .map((p, i) =>
+          p === "late"
+            ? html`${i ? " · " : ""}<span class="sign-late">${head.delayMinutes} min late</span>`
+            : html`${i ? " · " : ""}${p}`
+        )}`;
 
   return html`<div class="sign">
     <div class="sign-head">
@@ -338,7 +355,7 @@ export function renderLadder(
     </div>
     <div class="sign-head">
       <span class="sign-sub">${headSub}</span>
-      <span class="sign-when">${fmt(head.when)}</span>
+      <span class="sign-when">${clockWithDay(headWhen)}</span>
     </div>
     ${strip}
     ${followed && opts.show_caption !== false
@@ -346,12 +363,7 @@ export function renderLadder(
           // Relabel an overnight/next-day "followed by" — a 513-minute gap
           // to the first bus tomorrow reads as absurd as "Followed by".
           const fd = new Date(followed.when);
-          const now = new Date();
-          const dayDiff = Math.round(
-            (new Date(fd.getFullYear(), fd.getMonth(), fd.getDate()).getTime() -
-              new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
-              86400000
-          );
+          const dayDiff = dayOffset(fd);
           const lead =
             dayDiff === 1
               ? "First bus tomorrow"
@@ -359,12 +371,17 @@ export function renderLadder(
                 ? `First bus ${fd.toLocaleDateString("en-GB", { weekday: "long" })}`
                 : "Followed by";
           const sameDay = dayDiff <= 0;
+          const followedCountdown = countdown(
+            followed.minutesUntil,
+            fd,
+            countdownMinutes
+          );
           return html`<div class="sign-followed">
             ${lead} <span class="sign-when">${fmt(followed.when)}</span>${followed.live &&
             sameDay
               ? html` <span class="sign-dot">●</span>`
-              : nothing}${sameDay && followed.minutesUntil > 0
-              ? ` (${followed.minutesUntil} min)`
+              : nothing}${followedCountdown && followedCountdown !== "Due"
+              ? ` (${followedCountdown})`
               : ""}
           </div>`;
         })()

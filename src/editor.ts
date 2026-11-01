@@ -257,6 +257,12 @@ export class EnglandBusTrackerCardEditor extends LitElement {
           ></ha-switch>
         </div>
         ${this._sel(
+          "Countdown for buses due within (minutes)",
+          { number: { min: 0, max: 120, step: 5, mode: "slider" } },
+          this._config.countdown_minutes ?? 60,
+          (v) => this._update({ countdown_minutes: v ?? 60 })
+        )}
+        ${this._sel(
           "Tracker",
           { device: { filter: { integration: "uk_bus_tracker" } } },
           this._config.device_id,

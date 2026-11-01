@@ -7,6 +7,7 @@ import { renderBoard, boardStyles } from "./board";
 import { renderLadder, ladderStyles } from "./ladder";
 import { buildMapConfig } from "./map";
 import type { EBTCardConfig, SectionName } from "./types";
+import { DEFAULT_COUNTDOWN_MINUTES } from "./when";
 
 const DEFAULT_ORDER: SectionName[] = ["map", "board", "ladder"];
 
@@ -140,7 +141,13 @@ export class EnglandBusTrackerCard extends LitElement {
         </div>`;
       if (name === "board" && this._config!.show_board)
         return html`<div class="section">
-          ${renderBoard(d, routes, stops, this._config!.board ?? {})}
+          ${renderBoard(
+            d,
+            routes,
+            stops,
+            this._config!.board ?? {},
+            this._config!.countdown_minutes ?? DEFAULT_COUNTDOWN_MINUTES
+          )}
         </div>`;
       if (name === "ladder" && this._config!.show_ladder)
         return html`<div class="section">
@@ -150,7 +157,8 @@ export class EnglandBusTrackerCard extends LitElement {
             stops,
             this._config!.ladder ?? {},
             this._ladderDest,
-            (dest) => this._cycleLadderDest(dest)
+            (dest) => this._cycleLadderDest(dest),
+            this._config!.countdown_minutes ?? DEFAULT_COUNTDOWN_MINUTES
           )}
         </div>`;
       return nothing;

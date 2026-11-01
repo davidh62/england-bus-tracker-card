@@ -4,6 +4,13 @@
 
 import { html, css, nothing, TemplateResult } from "lit";
 import type { BoardOptions, Discovered, NextBusInfo } from "./types";
+import {
+  DEFAULT_COUNTDOWN_MINUTES,
+  NO_MORE_TODAY,
+  clockWithDay,
+  countdown,
+  isLaterDay,
+} from "./when";
 
 export const boardStyles = css`
   .board {
@@ -33,19 +40,13 @@ export const boardStyles = css`
   }
 `;
 
-function fmtTime(d: Date | null): string {
-  if (!d || isNaN(d.getTime())) return "--:--";
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
-
-function detail(s: NextBusInfo): string {
+function detail(s: NextBusInfo, countdownMinutes: number): string {
+  // The next bus is on a later day: nothing more today (the headline
+  // carries its day and time)
+  if (isLaterDay(s.when)) return NO_MORE_TODAY;
   const delay = s.delayMinutes > 0 ? `${s.delayMinutes} min late` : "on time";
-  const until =
-    s.minutesUntil !== null && s.minutesUntil <= 0
-      ? "Due"
-      : s.minutesUntil !== null
-        ? `arriving in ${s.minutesUntil} min`
-        : "";
+  const cd = countdown(s.minutesUntil, s.when, countdownMinutes);
+  const until = cd === null ? "" : cd === "Due" ? "Due" : `arriving in ${cd}`;
   return until ? `${delay} · ${until}` : delay;
 }
 
@@ -64,7 +65,8 @@ export function renderBoard(
   d: Discovered,
   routes: string[],
   stops: string[],
-  opts: BoardOptions
+  opts: BoardOptions,
+  countdownMinutes: number = DEFAULT_COUNTDOWN_MINUTES
 ): TemplateResult {
   const way = COLOURWAYS[opts.colourway ?? "classic"] ?? COLOURWAYS.classic;
   const preset = opts.font_preset ?? way.font;
@@ -99,10 +101,10 @@ export function renderBoard(
         (s) => html`
           <div class="headline" style="color:${accent}">
             Next ${s.route}${s.towards ? ` to ${s.towards}` : ""} —
-            ${fmtTime(s.when)}
+            ${clockWithDay(s.when)}
           </div>
           <div>
-            ${s.live ? html`<span class="dot">●</span>` : nothing}${detail(s)}
+            ${s.live ? html`<span class="dot">●</span>` : nothing}${detail(s, countdownMinutes)}
           </div>
         `
       )}
